@@ -1,0 +1,354 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棠屿·朝夕 | 专属画廊</title>
+    <style>
+        /* --- 全局与背景 --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 15px;
+            background: linear-gradient(135deg, #eee3e3 0%, #e1cdcd 100%);
+            min-height: 100vh;
+            background-attachment: fixed; /* 滑动时背景不动，提升高级感 */
+        }
+
+        /* --- 头部布局 --- */
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .slogan-area {
+            text-align: left;
+            color: #5c4b4b;
+        }
+
+        .hero-title {
+            font-size: 24px;
+            font-weight: 500;
+            margin: 0 0 5px 0;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .hero-subtitle {
+            font-size: 14px;
+            margin: 0;
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            opacity: 0.8;
+        }
+        
+        .instruction-area {
+            text-align: right;
+            color: #5c4b4b;
+        }
+
+        .instruction-area h2 {
+            font-size: 18px;
+            margin: 0 0 5px 0;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .instruction-area p {
+            font-size: 13px;
+            margin: 0;
+            opacity: 0.7;
+        }
+
+        @media (max-width: 600px) {
+            .header-container {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            .slogan-area, .instruction-area {
+                text-align: center;
+            }
+        }
+
+        /* --- 画廊网格 --- */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px; /* 加大留白，提升呼吸感 */
+            padding-bottom: 40px;
+        }
+
+        .photo-card {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            cursor: zoom-in; /* 鼠标悬浮变成放大镜 */
+            transition: transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.4s ease;
+        }
+
+        .photo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 240px; 
+            object-fit: cover;
+            display: block;
+        }
+
+        /* --- 全屏沉浸灯箱 --- */
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 15, 15, 0.98); /* 极深的暗色，屏蔽干扰 */
+            display: none; /* 默认隐藏 */
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+        }
+
+        .lightbox-img {
+            max-width: 90vw;
+            max-height: 85vh;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            transition: opacity 0.2s ease-in-out;
+            object-fit: contain;
+        }
+
+        /* --- 完美居中对齐的顶部控制台 --- */
+        .top-controls {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            display: flex; /* 启动柔性盒子 */
+            align-items: center; /* 核心：让内部所有按钮绝对垂直居中对齐 */
+            gap: 25px; /* 两个按钮之间的间距 */
+            z-index: 2001;
+        }
+
+        .control-btn {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 32px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            text-decoration: none;
+            transition: transform 0.3s, color 0.3s;
+            line-height: 1; /* 消除默认字体行高的干扰 */
+            padding: 0;
+        }
+
+        .control-btn.close-btn {
+            font-size: 42px; /* 视觉补偿：×符号通常看起来比箭头小，所以字号给大一点 */
+            font-weight: 300;
+        }
+
+        .control-btn:hover {
+            color: rgba(255, 255, 255, 1);
+            transform: scale(1.15);
+        }
+
+        /* 左右切换按钮 */
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 36px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 20px;
+            transition: 0.3s;
+            z-index: 2001;
+        }
+
+        .prev-btn { left: 10px; }
+        .next-btn { right: 10px; }
+        
+        .nav-btn:hover {
+            color: rgba(255, 255, 255, 1);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        /* 一键下载按钮样式 */
+        .download-all-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background-color: rgba(92, 75, 75, 0.8);
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+            .download-all-btn:hover {
+                background-color: rgba(92, 75, 75, 1);
+                transform: translateY(-2px);
+            }
+
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <div class="slogan-area">
+            <h1 class="hero-title">倘若与你，收集朝夕</h1>
+            <p class="hero-subtitle">With you, dawn to dusk.</p>
+        </div>
+        <div class="instruction-area">
+            <h2>棠屿·朝夕 | 专属画廊</h2>
+            <p>点击照片进入沉浸式浏览</p>
+            <button class="download-all-btn" id="downloadAllBtn" style="display:none;">
+                📦 一键下载全部精修
+            </button>
+        </div>
+    </div>
+
+    <div class="gallery" id="gallery"></div>
+
+    <div id="lightbox" class="lightbox" onclick="closeLightbox()">
+        
+        <div class="top-controls">
+            <a id="downloadBtn" class="control-btn" href="#" title="保存原图" onclick="event.stopPropagation();">&#10515;</a>
+            <button class="control-btn close-btn" onclick="closeLightbox(); event.stopPropagation();" title="关闭 (Esc)">&times;</button>
+        </div>
+        
+        <button class="nav-btn prev-btn" onclick="event.stopPropagation(); changePhoto(-1)" title="上一张 (左方向键)">&#10094;</button>
+        <img id="lightboxImg" class="lightbox-img" src="" alt="全屏预览" onclick="event.stopPropagation();">
+        <button class="nav-btn next-btn" onclick="event.stopPropagation(); changePhoto(1)" title="下一张 (右方向键)">&#10095;</button>
+    </div>
+
+    <script>
+        const gallery = document.getElementById('gallery');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const downloadBtn = document.getElementById('downloadBtn'); 
+        
+        let allPhotos = []; 
+        let currentIndex = 0; 
+
+        // 获取房卡
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentAlbum = urlParams.get('album');
+
+        // 加载照片列表
+        async function loadPhotos() {
+            if (!currentAlbum) {
+                document.body.innerHTML = "<div style='text-align:center; margin-top:100px; color:#5c4b4b;'><h2>画廊通道尚未开启 🥀</h2><p>请联系摄影师获取您的专属链接</p></div>";
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/photos/list?album=${currentAlbum}`);
+                if (!response.ok) {
+                    document.body.innerHTML = "<div style='text-align:center; margin-top:100px; color:#5c4b4b;'><h2>时光胶囊已封存 🕰️</h2><p>该链接已过有效期</p></div>";
+                    return;
+                }
+
+                allPhotos = await response.json();
+                gallery.innerHTML = '';
+
+                // 构建相框并挂墙
+                allPhotos.forEach((item, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'photo-card';
+                    
+                    // 💡 墙上的小图接入 thumbUrl 管道，极速加载
+                    card.innerHTML = `<img src="${item.thumbUrl}" loading="lazy" alt="精修成品">`;
+
+                    // 绑定打开灯箱的开关
+                    card.onclick = () => openLightbox(index);
+                    gallery.appendChild(card);
+                });
+
+                // 挂完照片后，显示一键下载按钮
+                const downloadAllBtn = document.getElementById('downloadAllBtn');
+                downloadAllBtn.style.display = 'inline-block';
+
+                // 绑定点击事件：直接跳转到我们刚写的 C# 打包接口
+                downloadAllBtn.onclick = () => {
+                    // 让按钮暂时变成加载状态，防止客户疯狂连点
+                    downloadAllBtn.innerHTML = '⏳ 正在云端打包，请稍候...';
+                    downloadAllBtn.style.opacity = '0.7';
+                    downloadAllBtn.style.pointerEvents = 'none';
+
+                    // 触发下载
+                    window.location.href = `/api/photos/download-all?album=${currentAlbum}`;
+
+                    // 3秒后恢复按钮状态 (因为浏览器下载是弹窗，网页不会刷新)
+                    setTimeout(() => {
+                        downloadAllBtn.innerHTML = '📦 一键下载全部精修';
+                        downloadAllBtn.style.opacity = '1';
+                        downloadAllBtn.style.pointerEvents = 'auto';
+                    }, 3000);
+                };
+
+            } catch (error) {
+                console.error("加载画廊失败:", error);
+            }
+        }
+
+        // 打开灯箱
+        function openLightbox(index) {
+            currentIndex = index;
+            
+            // 💡 灯箱大图接入 displayUrl 管道，保证高清
+            lightboxImg.src = allPhotos[currentIndex].displayUrl;
+            // 💡 下载按钮接入 downloadUrl 管道，强制下载无损原图
+            downloadBtn.href = allPhotos[currentIndex].downloadUrl; 
+            
+            lightbox.style.display = 'flex';
+            document.body.style.overflow = 'hidden'; // 锁住背景，防止滚动
+        }
+
+        // 关闭灯箱
+        function closeLightbox() {
+            lightbox.style.display = 'none';
+            document.body.style.overflow = 'auto'; // 解锁背景
+        }
+
+        // 切换照片 (带简单防抖切换效果)
+        function changePhoto(step) {
+            currentIndex = (currentIndex + step + allPhotos.length) % allPhotos.length;
+            lightboxImg.style.opacity = '0'; // 先变暗
+            
+            setTimeout(() => {
+                // 💡 切换时同步更新大图和下载链接
+                lightboxImg.src = allPhotos[currentIndex].displayUrl;
+                downloadBtn.href = allPhotos[currentIndex].downloadUrl; 
+                lightboxImg.style.opacity = '1'; // 换完图再变亮
+            }, 150);
+        }
+
+        // 接入键盘控制系统
+        document.addEventListener('keydown', (e) => {
+            if (lightbox.style.display === 'flex') {
+                if (e.key === 'ArrowLeft') changePhoto(-1);
+                if (e.key === 'ArrowRight') changePhoto(1);
+                if (e.key === 'Escape') closeLightbox();
+            }
+        });
+
+        // 启动系统
+        loadPhotos();
+    </script>
+</body>
+</html>

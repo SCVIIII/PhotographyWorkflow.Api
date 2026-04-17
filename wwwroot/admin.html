@@ -1,0 +1,548 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>朝夕控制台 | 摄影师发货端</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', -apple-system, sans-serif;
+            padding: 20px;
+            background: #f8f6f6;
+            color: #443a3a;
+            margin: 0;
+        }
+
+        .admin-card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 600px;
+            margin: 20px auto;
+            box-shadow: 0 10px 30px rgba(92, 75, 75, 0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #5c4b4b;
+            font-weight: 500;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 25px;
+            background: #f0eeee;
+            border-radius: 8px;
+            padding: 4px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: none;
+            border: none;
+            font-size: 14px;
+            color: #888;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: 0.3s;
+            font-weight: 500;
+        }
+
+            .tab-btn.active {
+                background: white;
+                color: #5c4b4b;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #776a6a;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e0dada;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+            input:focus {
+                border-color: #c7b1b1;
+            }
+
+        .verify-info {
+            margin-top: -15px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            min-height: 20px;
+        }
+
+        .verify-success {
+            color: #5a9e6e;
+            font-weight: 500;
+        }
+
+        .verify-fail {
+            color: #d9534f;
+        }
+
+        button.primary-btn {
+            width: 100%;
+            padding: 14px;
+            background: #5c4b4b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+            button.primary-btn:hover {
+                background: #4a3c3c;
+                transform: translateY(-1px);
+            }
+
+            button.primary-btn:disabled {
+                background: #d0caca;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+        .status-box {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #8c7e7e;
+            text-align: center;
+        }
+
+        /* 结果展示区 */
+        .result-area {
+            display: none;
+            background: #faf9f9;
+            border: 1px solid #eee;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 30px;
+        }
+
+        .res-row {
+            margin-bottom: 18px;
+            border-bottom: 1px solid #f0eeee;
+            padding-bottom: 12px;
+        }
+
+            .res-row:last-child {
+                border: none;
+                margin-bottom: 0;
+                padding-bottom: 0;
+            }
+
+            .res-row label {
+                color: #998d8d;
+                margin-bottom: 4px;
+                font-size: 12px;
+            }
+
+        .res-val {
+            display: block;
+            font-family: 'Consolas', monospace;
+            color: #333;
+            word-break: break-all;
+            margin-top: 4px;
+            font-size: 14px;
+        }
+
+        .res-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .action-tag {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #555;
+        }
+
+            .action-tag:hover {
+                border-color: #5c4b4b;
+                color: #5c4b4b;
+                background: #fdfbfb;
+            }
+
+            .action-tag.highlight {
+                border-color: #5c4b4b;
+                color: #5c4b4b;
+            }
+
+        /* 二维码容器 */
+        #qrcode-box {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed #ddd;
+            text-align: center;
+        }
+
+            #qrcode-box img {
+                margin: 0 auto;
+                border-radius: 8px;
+                padding: 10px;
+                background: white;
+                border: 1px solid #eee;
+            }
+
+        .qr-hint {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        /* 交付大盘 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+            margin-top: 10px;
+        }
+
+            .data-table th {
+                border-bottom: 2px solid #eee;
+                padding: 10px 5px;
+                color: #776a6a;
+            }
+
+            .data-table td {
+                border-bottom: 1px solid #f5f5f5;
+                padding: 12px 5px;
+                color: #444;
+            }
+
+        .status-badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .status-online {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-wiped {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .btn-text {
+            background: none;
+            border: none;
+            color: #5c4b4b;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0 5px;
+        }
+
+            .btn-text.danger {
+                color: #d9534f;
+            }
+
+            .btn-text:hover {
+                text-decoration: underline;
+            }
+    </style>
+</head>
+<body>
+
+    <div class="admin-card">
+        <h2>棠屿·朝夕</h2>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('new')" id="tab-new">✨ 新建发货</button>
+            <button class="tab-btn" onclick="switchTab('append')" id="tab-append">📦 补充照片</button>
+            <button class="tab-btn" onclick="switchTab('manage'); loadAlbums();" id="tab-manage">🗂️ 交付大盘</button>
+        </div>
+
+        <div id="section-new">
+            <div class="form-group">
+                <label>相册名字 (留空则日期命名)</label>
+                <input type="text" id="new-name" placeholder="例如：2026.04.16 外滩人像">
+            </div>
+            <div class="form-group">
+                <label>保存期限</label>
+                <select id="new-expiry">
+                    <option value="7">7 天 (临时预览)</option>
+                    <option value="14" selected>14 天 (标准交付)</option>
+                    <option value="-1">无限期 (亲友存档)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>选择照片</label>
+                <input type="file" id="new-files" multiple accept="image/*">
+            </div>
+            <button class="primary-btn" id="btn-new" onclick="handleNewDelivery()"> 确认创建 (有照片则同步) </button>
+        </div>
+
+        <div id="section-append" style="display: none;">
+            <div class="form-group">
+                <label>输入提取码或专属链接</label>
+                <input type="text" id="append-id" oninput="debounceVerify()" placeholder="粘贴链接或输入8位短码">
+            </div>
+            <div id="verify-display" class="verify-info"></div>
+
+            <div class="form-group">
+                <label>更新有效期 (可选)</label>
+                <select id="append-expiry">
+                    <option value="-99">保持不变</option>
+                    <option value="7">延长至 7 天</option>
+                    <option value="14">延长至 14 天</option>
+                    <option value="-1">修改为 无限期</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>选择追加照片</label>
+                <input type="file" id="append-files" multiple accept="image/*">
+            </div>
+            <button class="primary-btn" id="btn-append" onclick="handleAppendDelivery()" disabled>校验成功后可上传</button>
+        </div>
+
+        <div id="section-manage" style="display: none;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>相册信息</th>
+                        <th>状态</th>
+                        <th>操作指令</th>
+                    </tr>
+                </thead>
+                <tbody id="album-list-body"></tbody>
+            </table>
+        </div>
+
+        <div class="status-box" id="status-text"></div>
+
+        <div class="result-area" id="result-area">
+            <div class="res-row">
+                <label>相册名称 (内部标识)</label>
+                <span class="res-val" id="res-name" style="font-family: inherit; font-weight: 500;"></span>
+            </div>
+            <div class="res-row">
+                <label>提取码 (短码)</label>
+                <span class="res-val" id="res-code"></span>
+                <div class="res-actions">
+                    <button class="action-tag" onclick="copyText('res-code', this)">📋 复制提取码</button>
+                </div>
+            </div>
+            <div class="res-row">
+                <label>专属画廊地址</label>
+                <span class="res-val" id="res-url"></span>
+                <div class="res-actions">
+                    <button class="action-tag highlight" onclick="copyText('res-url', this)">🔗 复制完整链接</button>
+                    <button class="action-tag" onclick="generateQR()">🔲 生成二维码</button>
+                </div>
+                <div id="qrcode-box">
+                    <div id="qrcode"></div>
+                    <div class="qr-hint">客户可直接截屏或扫码进入画廊</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let verifiedAlbumId = null;
+        let timer = null;
+
+        function switchTab(mode) {
+            document.getElementById('tab-new').className = mode === 'new' ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('tab-append').className = mode === 'append' ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('tab-manage').className = mode === 'manage' ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('section-new').style.display = mode === 'new' ? 'block' : 'none';
+            document.getElementById('section-append').style.display = mode === 'append' ? 'block' : 'none';
+            document.getElementById('section-manage').style.display = mode === 'manage' ? 'block' : 'none';
+        }
+
+        function debounceVerify() {
+            clearTimeout(timer);
+            const input = document.getElementById('append-id').value.trim();
+            const display = document.getElementById('verify-display');
+            const btn = document.getElementById('btn-append');
+            if (!input) { display.innerHTML = ''; btn.disabled = true; return; }
+            timer = setTimeout(async () => {
+                display.innerHTML = '正在校验相册...';
+                try {
+                    const res = await fetch(`/api/admin/lookup?identifier=${encodeURIComponent(input)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        verifiedAlbumId = data.id;
+                        display.innerHTML = `<span class="verify-success">✅ 已匹配：${data.name}</span>`;
+                        btn.disabled = false;
+                    } else {
+                        display.innerHTML = `<span class="verify-fail">❌ 未找到匹配相册</span>`;
+                        btn.disabled = true;
+                        verifiedAlbumId = null;
+                    }
+                } catch { display.innerHTML = `<span class="verify-fail">网络异常</span>`; }
+            }, 500);
+        }
+
+        async function handleNewDelivery() {
+            const files = document.getElementById('new-files').files;
+
+            // 💡 移除原来的强制拦截，允许空文件
+            // if (files.length === 0) return alert("请选择照片"); 
+
+            document.getElementById('result-area').style.display = 'none';
+            document.getElementById('qrcode-box').style.display = 'none';
+
+            const btn = document.getElementById('btn-new');
+            btn.disabled = true;
+
+            try {
+                updateStatus('⏳ 正在配置专属空间...');
+                const req = {
+                    name: document.getElementById('new-name').value,
+                    expiryDays: parseInt(document.getElementById('new-expiry').value)
+                };
+
+                const res = await fetch('/api/admin/albums', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(req)
+                });
+
+                const album = await res.json();
+
+                // 💡 核心分流逻辑：判断是否有文件需要上传
+                if (files.length > 0) {
+                    // 路线 A：有照片，走完整的建档并上传流程
+                    await runUpload(files, album.id, album.name);
+                } else {
+                    // 路线 B：没选照片，仅建档，直接展示交付结果
+                    updateStatus('✅ 空相册建档成功，可在此页或使用提取码随时补传');
+                    renderResult(album.id, album.name);
+                }
+
+            } catch (e) {
+                updateStatus('失败：' + e.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function handleAppendDelivery() {
+            const files = document.getElementById('append-files').files;
+            if (!verifiedAlbumId || files.length === 0) return alert("请校验并选择文件");
+            document.getElementById('result-area').style.display = 'none';
+            const btn = document.getElementById('btn-append');
+            btn.disabled = true;
+            try {
+                updateStatus('🚀 正在追加上传...');
+                const exp = parseInt(document.getElementById('append-expiry').value);
+                if (exp !== -99) {
+                    await fetch('/api/admin/prepare-append', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: verifiedAlbumId, expiryDays: exp }) });
+                }
+                const albumName = document.getElementById('verify-display').innerText.replace('✅ 已匹配：', '');
+                await runUpload(files, verifiedAlbumId, albumName);
+            } catch (e) { updateStatus('追加失败'); }
+            finally { btn.disabled = false; }
+        }
+
+        async function runUpload(files, id, name) {
+            for (let i = 0; i < files.length; i++) {
+                updateStatus(`同步中 (${i + 1}/${files.length})`);
+                const fd = new FormData();
+                fd.append('file', files[i]);
+                fd.append('albumId', id);
+                await fetch('/api/admin/upload', { method: 'POST', body: fd });
+            }
+            updateStatus('✅ 交付任务完成');
+            renderResult(id, name);
+        }
+
+        function renderResult(id, name) {
+            document.getElementById('res-name').innerText = name;
+            document.getElementById('res-code').innerText = id;
+            document.getElementById('res-url').innerText = `${window.location.origin}/index.html?album=${id}`;
+            document.getElementById('result-area').style.display = 'block';
+        }
+
+        async function copyText(id, btn) {
+            const text = document.getElementById(id).innerText;
+            try {
+                await navigator.clipboard.writeText(text);
+                const oldText = btn.innerText;
+                btn.innerText = '✨ 已复制';
+                setTimeout(() => { btn.innerText = oldText; }, 2000);
+            } catch { alert('请手动复制'); }
+        }
+
+        function generateQR() {
+            const url = document.getElementById('res-url').innerText;
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            document.getElementById('qrcode-box').style.display = 'block';
+            new QRCode(qrContainer, { text: url, width: 160, height: 160, colorDark: "#443a3a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+        }
+
+        async function loadAlbums() {
+            const tbody = document.getElementById('album-list-body');
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">加载中...</td></tr>';
+            try {
+                const res = await fetch('/api/admin/all');
+                const albums = await res.json();
+                tbody.innerHTML = '';
+                albums.forEach(a => {
+                    const isWiped = a.status === 2;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${a.name}</strong><br><span style="font-size:11px;color:#999;">${a.id}</span></td>
+                            <td><span class="status-badge ${isWiped ? 'status-wiped' : 'status-online'}">${isWiped ? '已擦除' : '在线'}</span></td>
+                            <td>
+                                ${!isWiped ? `<button class="btn-text" onclick="wipePrivacy('${a.id}','${a.name}')">隐私擦除</button>` : ''}
+                                <button class="btn-text danger" onclick="hardDelete('${a.id}')">删除</button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (e) { tbody.innerHTML = '<tr><td colspan="3">连接失败</td></tr>'; }
+        }
+
+        async function wipePrivacy(id, name) {
+            if (!confirm(`确认对 "${name}" 触发隐私擦除？将永久删除OSS照片原件。`)) return;
+            await fetch(`/api/admin/archive/${id}`, { method: 'POST' });
+            loadAlbums();
+        }
+
+        async function hardDelete(id) {
+            if (!confirm(`警告：将彻底删除相册及所有数据库记录！`)) return;
+            await fetch(`/api/admin/delete/${id}`, { method: 'DELETE' });
+            loadAlbums();
+        }
+
+        function updateStatus(t) { document.getElementById('status-text').innerText = t; }
+    </script>
+</body>
+</html>
